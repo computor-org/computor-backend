@@ -251,6 +251,14 @@ templates. The VS Code variant installs both the Computor extension and the
 official MathWorks MATLAB extension; the UI variant serves MathWorks' native
 browser interface through MATLAB Proxy.
 
+The MathWorks image carries MATLAB alone. Both templates add the toolboxes of
+the grading image (`docker/matlab/Dockerfile`) with `mpm`: Symbolic Math,
+Statistics and Machine Learning, Curve Fitting, Deep Learning, Signal
+Processing, DSP System and Wavelet. Students thus write against what they are
+graded with. `test_matlab_images_in_sync.py` keeps the release, digest,
+product list and `mpm` checksum identical in all three Dockerfiles; change them
+together.
+
 The MATLAB license is **not** a workspace parameter — there is no control to
 fill in when creating a workspace. It is a deployment-wide Terraform variable
 (`matlab_license_file`) fed from `MATLAB_MLM_LICENSE_FILE` when the templates
