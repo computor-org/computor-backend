@@ -21,6 +21,9 @@ ARG MATLAB_RELEASE=r2025b
 ARG MATLAB_BASE_DIGEST=sha256:7528b0873df0c6b640013cc37cceb848c60261aa2a7e44bd64387be7678b0ff0
 FROM mathworks/matlab:${MATLAB_RELEASE}@${MATLAB_BASE_DIGEST}
 
+# Both matlab workspace templates install the same products with the same mpm,
+# so students have the toolboxes they are graded with
+# (test_matlab_images_in_sync.py keeps the three lists identical).
 ARG ADDITIONAL_PRODUCTS="Symbolic_Math_Toolbox Statistics_and_Machine_Learning_Toolbox Curve_Fitting_Toolbox Deep_Learning_Toolbox Signal_Processing_Toolbox DSP_System_Toolbox Wavelet_Toolbox"
 
 # Re-declared without a default on purpose: an ARG set before the first FROM is
@@ -44,16 +47,19 @@ WORKDIR /tmp
 
 USER matlab
 
-# mpm is only published at an unversioned URL and MathWorks publishes no
-# checksum, so the binary is pinned by the SHA-256 we observed (Last-Modified
-# 2026-09-16, 75466112 bytes). A new upstream mpm fails the build here (fail
-# closed) until MPM_SHA256 is re-verified and bumped. The toolbox payloads mpm
-# downloads are verified by mpm itself and cannot be pinned from here.
+# MathWorks publishes no checksum for mpm, so the binary is pinned by the
+# SHA-256 we observed (Last-Modified 2026-09-16, 75466112 bytes), and fetched
+# from its versioned path: the unversioned www.mathworks.com/mpm/glnxa64/mpm
+# redirects to the newest release (2026.9 by 2026-11), which failed this check
+# on every fresh build. To move mpm, bump MPM_URL and MPM_SHA256 together here
+# and in both matlab templates. The toolbox payloads mpm downloads are verified
+# by mpm itself and cannot be pinned from here.
+ARG MPM_URL=https://ssd.mathworks.com/supportfiles/downloads/mpm/2026.7/glnxa64/mpm
 ARG MPM_SHA256=cdd1062dc8d30de2103ebf8713cb1935d732db6d90a69718e0d49616325f3fef
 RUN MATLAB_ROOT=$(dirname $(dirname $(readlink -f $(which matlab)))) \
     && grep -qi "<release>${MATLAB_RELEASE}</release>" "${MATLAB_ROOT}/VersionInfo.xml" \
     || (echo "base image is not MATLAB ${MATLAB_RELEASE}; bump MATLAB_BASE_DIGEST" >&2 && false)
-RUN wget -q https://www.mathworks.com/mpm/glnxa64/mpm \
+RUN wget -q -O mpm "${MPM_URL}" \
     && echo "${MPM_SHA256}  mpm" | sha256sum -c - \
     && chmod +x mpm \
     && EXISTING_MATLAB_LOCATION=$(dirname $(dirname $(readlink -f $(which matlab)))) \
