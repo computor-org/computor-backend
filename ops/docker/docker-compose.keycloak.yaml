@@ -17,7 +17,7 @@
 
 services:
   keycloak-db:
-    image: postgres:16.15@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54
+    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     networks:
       - computor-network
     container_name: computor-keycloak-db
@@ -46,7 +46,7 @@ services:
       retries: 5
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.1-1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+    image: quay.io/keycloak/keycloak:26.8.2-4@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43
     networks:
       - computor-network
     container_name: computor-keycloak
@@ -127,7 +127,7 @@ services:
   # on host) and prod (backend containerized) without needing the backend image.
   # Secrets reach it via env_file (.env): each provider names its IDP_*_CLIENT_SECRET.
   keycloak-idp-setup:
-    image: python:3.13-slim@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b
+    image: python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
     container_name: computor-keycloak-idp-setup
     networks:
       - computor-network
