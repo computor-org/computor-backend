@@ -107,7 +107,11 @@ RUN mkdir -p /opt/code-server/extensions \
 # Allow pip to install packages system-wide
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
-# Plotting. There is no desktop in this container, so no matplotlib GUI
+# The scientific stack of the grading venv (numpy, scipy, sympy, uncertainties,
+# matplotlib, pytest) at its versions, so code that is graded also runs here
+# (computor-org/issues#624). test_python_workspace_packages.py keeps the two
+# in step.
+# Plotting: there is no desktop in this container, so no matplotlib GUI
 # backend can work: a student running `python task.py` in the terminal would
 # get nothing from plt.show(). computor_figures renders with Agg and publishes
 # each figure into COMPUTOR_FIGURES_DIR, where the Computor extension picks it
@@ -115,7 +119,8 @@ ENV PIP_BREAK_SYSTEM_PACKAGES=1
 # Hash-locked (see requirements.in for how to regenerate the lock).
 COPY requirements.lock /tmp/requirements.lock
 RUN pip install --no-cache-dir --require-hashes --only-binary :all: -r /tmp/requirements.lock \
-    && rm /tmp/requirements.lock
+    && rm /tmp/requirements.lock \
+    && python3 -c "import numpy, scipy, sympy, uncertainties, matplotlib, pytest"
 
 COPY figures/computor_figures.py /tmp/computor_figures.py
 RUN python3 -c "import shutil, sysconfig; shutil.copy('/tmp/computor_figures.py', sysconfig.get_paths()['purelib'])" \

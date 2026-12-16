@@ -2,5 +2,14 @@
 # Dockerfile). Regenerate the lock with (7-day cooldown: timestamp one week ago):
 #   uv pip compile requirements.in --generate-hashes --python-version 3.13 \
 #     --python-platform x86_64-manylinux_2_28 --exclude-newer <UTC ts> -o requirements.lock
+# Use the same cutoffs as computor-testing/requirements.lock, so the workspace
+# resolves the grading venv's versions (test_python_workspace_packages.py).
 matplotlib
 ipykernel
+# The student-facing packages of the grading venv (computor-testing/requirements.txt):
+# what a submission may import when it is graded must import here too.
+numpy
+scipy
+sympy
+uncertainties
+pytest

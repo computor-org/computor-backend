@@ -2,10 +2,14 @@
 # (7-day cooldown: pass a timestamp one week in the past):
 #   uv pip compile requirements.in --generate-hashes --python-version 3.12 \
 #     --python-platform x86_64-manylinux_2_28 --exclude-newer <UTC ts> -o requirements.lock
+# Use the same cutoffs as computor-testing/requirements.lock, so the student-facing
+# packages resolve the grading venv's versions (test_python_workspace_packages.py).
 jupyterlab
 numpy
 pandas
 matplotlib
 scipy
 sympy
+uncertainties
+pytest
 ipywidgets
