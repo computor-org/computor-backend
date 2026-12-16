@@ -7,6 +7,7 @@ import SectionCard from '@/src/components/SectionCard';
 import Button from '@/src/components/ui/Button';
 import LunaAnswer from '@/src/components/student/LunaAnswer';
 import { useUiLanguage, type UiLanguage } from '@/src/hooks/useUiLanguage';
+import { LUNA_REQUEST_PREFIX } from '@/src/services/authStorage';
 
 const COPY = {
   de: {
@@ -36,7 +37,38 @@ const COPY = {
 };
 
 const client = new PublicLunaClient();
-const jobKey = (assignmentId: string) => `computor:luna:${assignmentId}`;
+
+/**
+ * The learner's latest request on an assignment, kept in this tab so the
+ * question and Lena's answer are still there after a reload or a visit
+ * elsewhere (issues#519). The answer itself stays on the server, which hands
+ * it out only to the learner who asked, for 24 hours; `done` marks a request
+ * that was answered, so one that is gone by then is dropped without a word.
+ */
+type StoredRequest = { id: string; question: string; done: boolean };
+
+const requestKey = (assignmentId: string) => `${LUNA_REQUEST_PREFIX}${assignmentId}`;
+
+function loadRequest(assignmentId: string): StoredRequest | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(requestKey(assignmentId)) ?? 'null');
+    if (typeof stored?.id === 'string' && typeof stored.question === 'string') {
+      return { id: stored.id, question: stored.question, done: stored.done === true };
+    }
+  } catch {
+    // Not a request this panel wrote.
+  }
+  return null;
+}
+
+function saveRequest(assignmentId: string, request: StoredRequest) {
+  window.sessionStorage.setItem(requestKey(assignmentId), JSON.stringify(request));
+}
+
+function forgetRequest(assignmentId: string) {
+  window.sessionStorage.removeItem(requestKey(assignmentId));
+}
 
 export default function PublicLunaPanel({
   assignmentId,
@@ -49,13 +81,12 @@ export default function PublicLunaPanel({
   const t = COPY[language ?? uiLanguage];
   const { course } = useCourse();
   const [available, setAvailable] = useState(false);
-  const [question, setQuestion] = useState('');
+  const [request, setRequest] = useState<StoredRequest | null>(() => loadRequest(assignmentId));
+  // An answered question comes back with its answer, once the server still has it.
+  const [question, setQuestion] = useState(() => (request && !request.done ? request.question : ''));
   const [submittedText, setSubmittedText] = useState('');
-  const [jobId, setJobId] = useState<string | null>(() =>
-    typeof window === 'undefined' ? null : window.sessionStorage.getItem(jobKey(assignmentId))
-  );
   const [result, setResult] = useState<LunaStatus | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(() => request !== null && !request.done);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -68,31 +99,36 @@ export default function PublicLunaPanel({
   }, [course?.public]);
 
   useEffect(() => {
-    if (!jobId || result?.state === 'done' || result?.state === 'failed') return;
+    if (!request || result?.state === 'done' || result?.state === 'failed') return;
+    const asked = request;
     let active = true;
     async function refresh() {
       try {
-        const current = await client.status(jobId as string);
+        const current = await client.status(asked.id);
         if (active) {
           setResult(current);
-          if (current.state === 'done' || current.state === 'failed') {
+          if (current.state === 'done') {
             setBusy(false);
-            window.sessionStorage.removeItem(jobKey(assignmentId));
+            if (asked.done) setQuestion(asked.question);
+            saveRequest(assignmentId, { ...asked, done: true });
+          } else if (current.state === 'failed') {
+            setBusy(false);
+            forgetRequest(assignmentId);
           }
         }
       } catch {
         if (active) {
-          setError(t.expired);
+          if (!asked.done) setError(t.expired);
           setBusy(false);
-          setJobId(null);
-          window.sessionStorage.removeItem(jobKey(assignmentId));
+          setRequest(null);
+          forgetRequest(assignmentId);
         }
       }
     }
     void refresh();
     const timer = window.setInterval(() => { void refresh(); }, 3000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [assignmentId, jobId, result?.state, t]);
+  }, [assignmentId, request, result?.state, t]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -100,11 +136,12 @@ export default function PublicLunaPanel({
     setBusy(true);
     setError('');
     setResult(null);
-    setJobId(null);
+    setRequest(null);
     try {
       const accepted = await client.ask(assignmentId, question.trim(), submittedText);
-      setJobId(accepted.id);
-      window.sessionStorage.setItem(jobKey(assignmentId), accepted.id);
+      const asked = { id: accepted.id, question: question.trim(), done: false };
+      saveRequest(assignmentId, asked);
+      setRequest(asked);
       setResult({ state: 'queued' });
     } catch (cause) {
       setBusy(false);

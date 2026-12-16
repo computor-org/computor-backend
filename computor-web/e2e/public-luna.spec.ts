@@ -99,3 +99,56 @@ test('disabled public Lena leaves the assignment page usable', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Description' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ask Lena' })).toHaveCount(0);
 });
+
+// issues#519: the learner reads the answer while coding in the workspace and
+// comes back to the assignment page for it.
+test('a received answer is still there after a reload, without asking again', async ({ page }) => {
+  const sent = await setup(page, true);
+  await page.goto(`/courses/${COURSE}/student/assignments/${ASSIGNMENT}`);
+  await page.getByLabel('Question').fill('Why is it empty?');
+  await page.getByRole('button', { name: 'Ask Lena' }).click();
+  await expect(page.getByTestId('luna-answer').locator('strong')).toHaveText('Hint:');
+
+  await page.reload();
+  await expect(page.getByTestId('luna-answer').locator('strong')).toHaveText('Hint:');
+  await expect(page.getByLabel('Question')).toHaveValue('Why is it empty?');
+  await expect(page.getByRole('button', { name: 'Ask Lena' })).toBeEnabled();
+  await expect(page.getByText('Lena request expired or unavailable')).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+});
+
+test('an answer the server no longer keeps is dropped without an error', async ({ page }) => {
+  await setup(page, true);
+  await page.addInitScript(([key, job]) => {
+    sessionStorage.setItem(key, JSON.stringify({ id: job, question: 'Old question', done: true }));
+  }, [`computor:luna:${ASSIGNMENT}`, JOB]);
+  await page.route(`${API}/public-luna/requests/${JOB}`, (route) =>
+    json(route, { detail: 'Lena request unavailable' }, 404));
+  const gone = page.waitForResponse(`${API}/public-luna/requests/${JOB}`);
+  await page.goto(`/courses/${COURSE}/student/assignments/${ASSIGNMENT}`);
+  await gone;
+
+  await expect(page.getByRole('button', { name: 'Ask Lena' })).toBeEnabled();
+  await expect(page.getByLabel('Question')).toHaveValue('');
+  await expect(page.getByTestId('luna-answer')).toHaveCount(0);
+  await expect(page.getByText('Lena request expired or unavailable')).toHaveCount(0);
+  expect(await page.evaluate((key) => sessionStorage.getItem(key), `computor:luna:${ASSIGNMENT}`)).toBeNull();
+});
+
+test('signing out takes the kept question off the tab', async ({ page }) => {
+  await setup(page, true);
+  await page.goto(`/courses/${COURSE}/student/assignments/${ASSIGNMENT}`);
+  await page.getByLabel('Question').fill('Why is it empty?');
+  await page.getByRole('button', { name: 'Ask Lena' }).click();
+  await expect(page.getByTestId('luna-answer')).toBeVisible();
+  const key = `computor:luna:${ASSIGNMENT}`;
+  expect(await page.evaluate((k) => sessionStorage.getItem(k), key)).toContain('Why is it empty?');
+
+  const home = `${new URL(page.url()).origin}/`;
+  await page.route(`${API}/auth/keycloak/logout**`, (route) =>
+    route.fulfill({ status: 302, headers: { location: home } }));
+  await page.getByRole('button', { name: 'User menu' }).click();
+  await page.getByRole('button', { name: 'Sign Out' }).click();
+  await page.waitForURL(home);
+  expect(await page.evaluate((k) => sessionStorage.getItem(k), key)).toBeNull();
+});
