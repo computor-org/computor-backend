@@ -23,13 +23,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
 ENV LANG=en_US.UTF-8
 
-# JupyterLab + a scientific Python stack useful across engineering courses.
+# JupyterLab + a scientific Python stack useful across engineering courses,
+# including every student-facing package of the grading venv at its version
+# (test_python_workspace_packages.py).
 # Students add more with `pip install --user` (persisted in the shared home).
 # Installed from a hash-locked requirements file (see requirements.in for how
 # to regenerate it) so a rebuild never pulls a newer or tampered release.
 COPY requirements.lock /tmp/requirements.lock
 RUN pip install --no-cache-dir --require-hashes --only-binary :all: -r /tmp/requirements.lock \
-    && rm /tmp/requirements.lock
+    && rm /tmp/requirements.lock \
+    && python3 -c "import numpy, scipy, sympy, uncertainties, matplotlib, pytest"
 
 # uid 1000 'coder' with home at /home/coder — must match the other workspace
 # images so the shared per-user home volume has consistent ownership.
