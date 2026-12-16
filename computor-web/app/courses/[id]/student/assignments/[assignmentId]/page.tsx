@@ -5,6 +5,7 @@ import { usePermissions } from '@/src/hooks/usePermissions';
 import CourseWorkspaceLaunchButtons from '@/src/components/workspaces/CourseWorkspaceLaunchButtons';
 import ReactMarkdown from 'react-markdown';
 import { mathMarkdownPlugins } from '@/src/components/markdownMath';
+import { normalizeLegacyHtml } from '@/src/components/legacyMarkdownHtml';
 import { formatUsage } from '@/src/utils/limits';
 import { useResource } from '@/src/hooks/useResource';
 import { useCourseCrumbs } from '@/src/hooks/useCourseCrumbs';
@@ -29,6 +30,7 @@ import { displayName } from '@/src/utils/displayName';
 import { localizedText } from '@/src/utils/localizedText';
 import {
   descriptionHeading,
+  descriptionImage,
   descriptionInLanguage,
   fetchStudentDescription,
   localizedUnitTitle,
@@ -268,7 +270,7 @@ export default function AssignmentDetailPage() {
                     skipHtml
                     components={{
                       img: ({ src, alt }) => {
-                        const image = typeof src === 'string' ? readme?.images[src.replace(/^\.\//, '')] : undefined;
+                        const image = typeof src === 'string' ? descriptionImage(readme, src) : undefined;
                         if (!image) return <span>{alt ?? ''}</span>;
                         // Inline data URL from the released archive; no dimensions are known.
                         // eslint-disable-next-line @next/next/no-img-element
@@ -276,7 +278,7 @@ export default function AssignmentDetailPage() {
                       },
                     }}
                   >
-                    {description}
+                    {normalizeLegacyHtml(description)}
                   </ReactMarkdown>
                 </div>
               ) : (
