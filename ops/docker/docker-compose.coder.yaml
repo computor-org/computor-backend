@@ -49,7 +49,7 @@ services:
   # to the public domain, and the public domain never has to resolve inside
   # a workspace.
   workspace-ingress:
-    image: traefik:v3.7.15@sha256:0f6150202bc1fed72a7bd2107460eaa510e5b8a905f3fdb5b84f2c8619c33368
+    image: traefik:v3.7.23@sha256:b6dce0b5902ca369f049d44a97f4932856472682764e2572f760694a9e61c968
     container_name: ${CONTAINER_NAME_PREFIX:-computor-}workspace-ingress
     restart: unless-stopped
     # Least privilege (#421): nobody, no capabilities, immutable root
