@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Admin TOTP checks against an isolated Keycloak 26.7; no production access (issues#485).
+"""Admin TOTP checks against an isolated Keycloak; no production access (issues#485).
 
 Starts a throwaway Keycloak container on an internal Docker network, creates a
 random test realm, applies setup_mfa.configure() twice, and drives the real
@@ -46,6 +46,7 @@ from test_abuse_live import (
     Forms,
     MailServer,
     docker,
+    keycloak_image,
     require,
 )
 
@@ -96,7 +97,7 @@ def isolated_keycloak():
         threading.Thread(target=smtp.serve_forever, daemon=True).start()
         docker('run', '-d', '--pull=never', '--name', kc, '--network', network,
                '-e', 'KC_BOOTSTRAP_ADMIN_USERNAME=admin', '-e', 'KC_BOOTSTRAP_ADMIN_PASSWORD=isolated-test',
-               'quay.io/keycloak/keycloak:26.7.4', 'start-dev', '--http-host=0.0.0.0')
+               keycloak_image(), 'start-dev', '--http-host=0.0.0.0')
         address = json.loads(docker('inspect', kc))[0]['NetworkSettings']['Networks'][network]['IPAddress']
         base = 'http://' + address + ':8080'
         for _ in range(180):

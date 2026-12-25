@@ -245,7 +245,7 @@ jobs:
         run: ops/keycloak/build_abuse.sh /tmp/computor-keycloak-providers
       - name: Pull isolated Keycloak/Postgres test images
         run: |
-          docker pull quay.io/keycloak/keycloak:26.7.4
+          docker pull "$(grep -o 'quay.io/keycloak/keycloak:[^ ]*' ops/docker/docker-compose.keycloak.yaml)"
           docker pull postgres:16.15
       - name: Exercise signup and recovery on isolated Keycloak/Postgres
         run: python3 ops/keycloak/test_abuse_live.py --provider /tmp/computor-keycloak-providers/computor-keycloak-abuse.jar
@@ -260,7 +260,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       - run: uv sync --project computor-backend --python 3.12 --locked --extra dev
-      - run: docker pull quay.io/keycloak/keycloak:26.7.4
+      - run: docker pull "$(grep -o 'quay.io/keycloak/keycloak:[^ ]*' ops/docker/docker-compose.keycloak.yaml)"
       - env:
           CODER_ADMIN_EMAIL: ci@example.invalid
           CODER_ADMIN_PASSWORD: synthetic-test-password

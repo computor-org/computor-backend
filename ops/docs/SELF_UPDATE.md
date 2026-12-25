@@ -129,6 +129,36 @@ Semantics:
 a run that died without cleaning up; the lock also expires on its own after
 2 hours.
 
+## Keycloak 26.8.2 and later: prepare the automation client
+
+Since 26.8.2 the Keycloak Admin API only accepts tokens that carry the
+`kc-admin-api` client scope. The update adds that scope to Keycloak's own
+`admin-cli` and `security-admin-console`, but not to a service-account client
+of ours. If `.env` sets `KEYCLOAK_AUTOMATION_CLIENT_ID`, prepare that client
+**before** an update from 26.8.1 or older; otherwise every admin call of the
+backend and of the `ops/keycloak` scripts answers 401 afterwards. Without an
+automation client there is nothing to do.
+
+Keycloak's migration also gives the scope to master-realm service-account
+clients marked as temporary admin, so mark the client, update, and remove the
+mark. The path in `--server` is `KEYCLOAK_HTTP_RELATIVE_PATH`; `kcadm.sh` asks
+for the client secret.
+
+```bash
+kc() { docker exec -it computor-keycloak /opt/keycloak/bin/kcadm.sh "$@"; }
+kc config credentials --server http://localhost:8080/auth --realm master --client <automation client id>
+kc get clients -r master -q clientId=<automation client id> --fields id
+kc update clients/<id> -r master -s 'attributes.is_temporary_admin=true'
+# ... update Computor, run `config credentials` again, then:
+kc update clients/<id> -r master -s 'attributes.is_temporary_admin=false'
+kc get clients/<id>/default-client-scopes -r master --fields name   # lists kc-admin-api
+```
+
+Already updated? Assign the scope in the admin console: realm `master` →
+Clients → the automation client → Client scopes → Add client scope →
+`kc-admin-api` → Default. A new automation client on 26.8.2 or later needs the
+same step.
+
 ## Keycloak backups and recovery
 
 `computor.sh up prod` prepares `${SYSTEM_DEPLOYMENT_PATH}/updater/` and its

@@ -1,6 +1,6 @@
 # Computor Keycloak abuse providers
 
-Built against Keycloak 26.7.4 and Java 21. Build and run the unit tests with `mvn verify`.
+Built against Keycloak 26.8.4 and Java 21. Build and run the unit tests with `mvn verify`.
 The shaded `target/computor-keycloak-abuse.jar` includes ALTCHA 2.0.1 and a relocated
 JSON library. Keycloak dependencies remain provided by the server.
 
