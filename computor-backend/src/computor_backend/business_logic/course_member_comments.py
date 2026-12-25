@@ -1,4 +1,5 @@
 """Business logic for course member comment operations."""
+from datetime import datetime, timezone
 from uuid import UUID
 from typing import List, Optional
 from sqlalchemy.orm import Session
@@ -314,7 +315,12 @@ def update_course_member_comment(
     if not message or len(message.strip()) == 0:
         raise BadRequestException(detail="The comment is empty")
 
-    db_item.message = message.strip()
+    new_message = message.strip()
+    if new_message != db_item.message:
+        db_item.message = new_message
+        # Nothing else moves updated_at on a comment, so it is the edit time:
+        # the comments view marks the comment "Edited" from it (issues#503).
+        db_item.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(db_item)
 

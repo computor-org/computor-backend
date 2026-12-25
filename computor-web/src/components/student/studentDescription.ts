@@ -87,6 +87,18 @@ export interface StudentDescription {
   images: Record<string, string>;
 }
 
+/**
+ * The data URL of a picture the description shows, if the archive has it.
+ * Markdown percent-encodes the link (`a%20b.png`); the archive holds `a b.png`.
+ */
+export function descriptionImage(description: StudentDescription | null | undefined, src: string): string | undefined {
+  if (!description) return undefined;
+  const path = src.replace(/^\.\//, '');
+  let decoded = path;
+  try { decoded = decodeURI(path); } catch { /* not percent-encoded */ }
+  return description.images[path] ?? description.images[decoded];
+}
+
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
 };

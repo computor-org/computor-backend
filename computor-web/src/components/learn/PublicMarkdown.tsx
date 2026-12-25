@@ -2,19 +2,7 @@
 
 import ReactMarkdown from 'react-markdown';
 import { mathMarkdownPlugins } from '../markdownMath';
-
-function normalizeLegacyHtml(markdown: string): string {
-  return markdown
-    .replace(/<img\s+([^>]*?)\/?\s*>/gi, (_whole, attrs: string) => {
-      const src = /\bsrc=["']([^"']+)["']/i.exec(attrs)?.[1];
-      if (!src) return '';
-      const alt = /\balt=["']([^"']*)["']/i.exec(attrs)?.[1] ?? '';
-      return `![${alt}](${src})`;
-    })
-    .replace(/<\/?div\b[^>]*>/gi, '')
-    .replace(/<\/?span\b[^>]*>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n');
-}
+import { normalizeLegacyHtml } from '../legacyMarkdownHtml';
 
 function publicAssetUrl(base: string, media: string[], value: string): string | undefined {
   const normalized = value.replace(/^\.\//, '');
