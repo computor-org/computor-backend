@@ -4,8 +4,8 @@ ops/keycloak/test_locale.py checks that every sign-in page text exists in
 German and English. Pages the computor theme does not replace come from
 Keycloak's stock templates, and keys it does not override come from Keycloak's
 stock message bundles; neither is in this repository. This script reads them
-from the keycloak-themes jar of the pinned Keycloak image and writes
-keycloak-stock-messages.json next to it:
+from the keycloak-themes and keycloak-services jars of the pinned Keycloak
+image and writes keycloak-stock-messages.json next to it:
 
 - the message keys and imports of the stock login templates the tests need,
 - which of the keys our theme overrides or our pages use exist in the stock
@@ -13,10 +13,12 @@ keycloak-stock-messages.json next to it:
 
 Regenerate after a Keycloak upgrade or a change to the theme's messages:
 
-    cid=$(docker create quay.io/keycloak/keycloak:<version>)
-    docker cp "$cid:/opt/keycloak/lib/lib/main/org.keycloak.keycloak-themes-<version>.jar" /tmp/themes.jar
+    cid=$(docker create quay.io/keycloak/keycloak:<tag>)
+    for jar in themes services; do
+        docker cp "$cid:/opt/keycloak/lib/lib/main/org.keycloak.keycloak-$jar-<version>.jar" /tmp/$jar.jar
+    done
     docker rm "$cid"
-    python3 ops/keycloak/keycloak_stock_messages.py <version> /tmp/themes.jar
+    python3 ops/keycloak/keycloak_stock_messages.py <tag> /tmp/themes.jar /tmp/services.jar
 """
 
 import json
@@ -69,11 +71,19 @@ def properties(text: str) -> dict:
     return entries
 
 
-def main(version: str, jar_path: str) -> None:
-    jar = zipfile.ZipFile(jar_path)
+def main(version: str, themes_jar: str, services_jar: str) -> None:
+    jar = zipfile.ZipFile(themes_jar)
+    # Templates shared by all themes: Keycloak falls back to these when no
+    # theme has the file (theme-resources.ftl since 26.8.2).
+    shared = zipfile.ZipFile(services_jar)
 
     def stock(path: str) -> str:
         return jar.read(f"theme/{path}").decode("utf-8")
+
+    def template(name: str) -> str:
+        if f"theme/base/login/{name}" in jar.namelist():
+            return stock(f"base/login/{name}")
+        return shared.read(f"theme-resources/templates/{name}").decode("utf-8")
 
     templates = {}
     custom = {p.name for p in (THEME / "login").glob("*.ftl")}
@@ -85,7 +95,7 @@ def main(version: str, jar_path: str) -> None:
         name = pending.pop()
         if name in templates or name in custom:
             continue
-        templates[name] = template_entry(stock(f"base/login/{name}"))
+        templates[name] = template_entry(template(name))
         pending.extend(templates[name]["imports"])
 
     bundles = {}
@@ -117,4 +127,4 @@ def main(version: str, jar_path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

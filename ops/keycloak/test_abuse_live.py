@@ -155,6 +155,12 @@ class SMTP(socketserver.StreamRequestHandler):
                 self.wfile.write(b'250 ok\r\n')
 
 
+def keycloak_image():
+    """The image ops/docker deploys, so these checks never test another version."""
+    compose = (HERE.parents[1] / 'ops/docker/docker-compose.keycloak.yaml').read_text(encoding='utf-8')
+    return re.search(r'quay\.io/keycloak/keycloak:\S+', compose).group(0)
+
+
 class MailServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -189,7 +195,7 @@ def isolated_keycloak(provider=None):
                '-e', 'KC_DB_USERNAME=keycloak', '-e', 'KC_DB_PASSWORD=isolated-test',
                '-v', f'{jars[0]}:/opt/keycloak/providers/computor-abuse.jar:ro',
                '-v', f'{HERE.parents[1]}/data/keycloak/themes/computor:/opt/keycloak/themes/computor:ro',
-               'quay.io/keycloak/keycloak:26.7.4', 'start-dev', '--http-host=0.0.0.0',
+               keycloak_image(), 'start-dev', '--http-host=0.0.0.0',
                '--spi-theme-static-max-age=-1', '--spi-theme-cache-themes=false', '--spi-theme-cache-templates=false')
         address = json.loads(docker('inspect', kc))[0]['NetworkSettings']['Networks'][network]['IPAddress']
         base = 'http://' + address + ':8080'

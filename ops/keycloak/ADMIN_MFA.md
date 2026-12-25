@@ -149,7 +149,7 @@ OTP set them too. Re-applying is idempotent.
   step. Such users get no elevated rights, because there is no `otp` in
   `amr`. Elevated users should sign in with password and code.
 - Isolated test: `uv run --project computor-backend python ops/keycloak/test_mfa_live.py`
-  (Keycloak 26.7.4 in Docker; login, enrolment, OTP, e-mail reset, sync,
+  (the deployed Keycloak version in Docker; login, enrolment, OTP, e-mail reset, sync,
   rollback, and setup and rollback interrupted at every admin call).
   `computor-backend/src/computor_backend/tests/test_admin_mfa_setup.py` runs the
   same interruption checks against an in-memory Keycloak in CI.

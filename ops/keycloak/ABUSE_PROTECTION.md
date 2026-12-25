@@ -18,7 +18,7 @@ they are retained and prevent further registrations for that inbox.
 ```bash
 ops/keycloak/build_abuse.sh /tmp/computor-keycloak-providers
 # The integration fixture has no external network or recipients.
-docker pull quay.io/keycloak/keycloak:26.7.4
+docker pull "$(grep -o 'quay.io/keycloak/keycloak:[^ ]*' ops/docker/docker-compose.keycloak.yaml)"
 docker pull postgres:16.15
 python3 ops/keycloak/test_abuse_live.py \
   --provider /tmp/computor-keycloak-providers/computor-keycloak-abuse.jar
