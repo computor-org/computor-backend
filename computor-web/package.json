@@ -13,14 +13,14 @@
   },
   "dependencies": {
     "@tailwindcss/typography": "^0.5.20",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "jszip": "^3.10.2",
-    "katex": "0.19.0",
+    "katex": "0.19.1",
     "next": "16.4.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
-    "recharts": "^3.10.1",
+    "recharts": "^3.11.3",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0"
@@ -28,13 +28,13 @@
   "resolutions": {
     "minimatch": ">=9.0.7",
     "postcss": "^8.5.23",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "sharp": "^0.35.4",
     "browserslist": "^4.28.7",
     "brace-expansion": "^5.0.7",
     "flatted": "^3.4.2",
     "@babel/core": "^7.29.6",
-    "katex": "0.19.0",
+    "katex": "0.19.1",
     "postcss-selector-parser": "^7.1.6"
   },
   "devDependencies": {
