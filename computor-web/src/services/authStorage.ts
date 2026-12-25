@@ -16,6 +16,8 @@ const PROVIDER_KEY = 'auth_provider';
 // Shared by all tabs (sessionStorage is not), so a new tab knows whether asking
 // the backend is worth it; anonymous visitors of public pages make no API call.
 const SIGNED_IN_HINT_KEY = 'computor.signedIn';
+/** Prefix of the Lena questions a learner asked on this tab (PublicLunaPanel). */
+export const LUNA_REQUEST_PREFIX = 'computor:luna:';
 
 /** Whether this browser signed in and has not been seen signed out since. */
 export function hasSignedInHint(): boolean {
@@ -81,12 +83,18 @@ export function saveStoredSession(
   }
 }
 
-/** Clears the whole session atomically — user, views, and provider tag. */
+/**
+ * Clears the whole session atomically — user, views, provider tag and the
+ * Lena questions asked on this tab, so the next person here does not find them.
+ */
 export function clearStoredSession(): void {
   if (typeof window === 'undefined') return;
   sessionStorage.removeItem(USER_KEY);
   sessionStorage.removeItem(VIEWS_KEY);
   sessionStorage.removeItem(PROVIDER_KEY);
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith(LUNA_REQUEST_PREFIX)) sessionStorage.removeItem(key);
+  }
   setSignedInHint(false);
 }
 
