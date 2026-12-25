@@ -243,6 +243,19 @@ policy as every other template.
 - **Internet** — pi is only useful with egress to its model provider; with `allow_internet`
   off it starts but cannot reach any model.
 
+## Python workspaces
+
+`vscode` and `jupyter` install their Python packages from a hash-locked
+`requirements.lock` (see each `requirements.in` for the `uv pip compile`
+command). Both include every student-facing package of the grading venv
+(`computor-testing/requirements.txt`: numpy, scipy, sympy, uncertainties,
+matplotlib, pytest), so students write against what they are graded with.
+`test_python_workspace_packages.py` fails when a template lacks one of these
+packages or pins a different version than `computor-testing/requirements.lock`.
+To add a package for students, add it to `computor-testing/requirements.txt`
+and to both `requirements.in`, then refresh all three locks with the same
+`--exclude-newer` cutoffs.
+
 ## MATLAB workspaces
 
 `matlab-vscode` and `matlab-ui` are based on `mathworks/matlab:r2025b` and are
