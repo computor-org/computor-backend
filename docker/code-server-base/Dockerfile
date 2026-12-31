@@ -12,7 +12,7 @@
 # without a registry — but template builds fail if computor.sh has not built
 # this image first.
 # Pinned by version + digest (supply chain, GHSA-vx42-ghc9-gw65); bump deliberately.
-FROM ghcr.io/coder/code-server:4.144.0@sha256:b9e8056bb74bd0c4f90284c7559eddeccd38400cfedc28e64c9d3ca50fef1f83
+FROM ghcr.io/coder/code-server:4.151.0@sha256:b38b1610d4571f3d63ef45ee6382ec5737fc333224f3e2e5a10e53bcead028ea
 
 USER root
 COPY patch-webview-host.js /tmp/patch-webview-host.js
