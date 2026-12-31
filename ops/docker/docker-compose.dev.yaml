@@ -27,7 +27,7 @@ services:
 
   # Temporal UI (only in development)
   temporal-ui:
-    image: temporalio/ui:2.57.0@sha256:d944f959d0923c35cd991a17a0edbe087770eff843724b181933e0cfdd563ab2
+    image: temporalio/ui:2.61.0@sha256:182cf87609221e4629beb63e81642c04933b4527681f2ac0a669188e4cd2901a
     security_opt:
       - "no-new-privileges:true"
     logging:
